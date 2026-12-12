@@ -34,8 +34,11 @@ async def on_message(message):
     if message.author == client.user:
         return
 
-    if "hi" in message.content.lower():
-        await message.channel.send("Hello!")
+    flagged = scan_text(message.content)
+    print(f"Flagged? {flagged}")
 
+    # TODO: Also check for server join date and number of previous messages
+    if flagged:
+        await message.delete()
 
 client.run(TOKEN)

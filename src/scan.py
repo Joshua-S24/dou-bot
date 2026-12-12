@@ -17,7 +17,9 @@ def scan_text(text : str) -> bool:
     #print(new_dict)
     for word in re.findall(r"[\w@\b]+", text):
         word = word.lower()
-        if word in index:
+        print(word)
+        #TODO: Check words individually using a for loop rather than the whole index to protect against typos
+        if word in index: 
             score += index[word]
     print(f"Score: {score}")
     if score < SCORE_THRESHOLD:
@@ -25,4 +27,6 @@ def scan_text(text : str) -> bool:
     else:
         return True
 
-#print(scan_text("Hi hello. @everyone"))
+if __name__ == "__main__":
+    test = "dmme"
+    scan_text(test)
