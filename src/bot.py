@@ -41,4 +41,7 @@ async def on_message(message):
     if flagged:
         await message.delete()
 
+    if "hi dou" in message.content.lower():
+        await message.channel.send("Hello!")
+
 client.run(TOKEN)

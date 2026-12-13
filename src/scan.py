@@ -9,6 +9,7 @@ def scan_text(text : str) -> bool:
     print(f"Input: {text}")
     score : int = 0
     index : dict = {}
+    found_words = []
     with open('src/sample.csv', newline='') as csvfile:
         reader = csv.DictReader(csvfile)
         for row in reader:
@@ -17,11 +18,12 @@ def scan_text(text : str) -> bool:
     #print(new_dict)
     for word in re.findall(r"[\w@\b]+", text):
         word = word.lower()
-        print(word)
-        #TODO: Check words individually using a for loop rather than the whole index to protect against typos
-        if word in index: 
-            score += index[word]
+        for flagged_word in index:
+            if flagged_word in word:
+                score += index[flagged_word]
+                found_words.append(flagged_word)
     print(f"Score: {score}")
+    print(f"Found words: {found_words}")
     if score < SCORE_THRESHOLD:
         return False
     else:
