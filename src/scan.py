@@ -6,7 +6,7 @@ SCORE_THRESHOLD : int = 100
 
 def scan_text(text : str) -> bool:
     """Returns True if text contains too many flagged words."""
-    print(f"Input: {text}")
+    print(f"Input:\n{text}")
     score : int = 0
     index : dict = {}
     found_words = []
@@ -16,7 +16,7 @@ def scan_text(text : str) -> bool:
             #print(row['Words'], row['Weight'])
             index[row['Words']] = int(row['Weight'])
     #print(new_dict)
-    for word in re.findall(r"[\w@\b]+", text):
+    for word in re.findall(r"[\w@\b]+", text): #regex includes '@' to catch '@everyone'
         word = word.lower()
         for flagged_word in index:
             if flagged_word in word:
@@ -30,5 +30,5 @@ def scan_text(text : str) -> bool:
         return True
 
 if __name__ == "__main__":
-    test = "dmme"
+    test = "dmme dmme @everyone \n hi"
     scan_text(test)
