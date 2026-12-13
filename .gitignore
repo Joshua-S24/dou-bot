@@ -1,5 +1,4 @@
 .DS_Store
-*.csv
 notes.txt
 .env
 .venv
