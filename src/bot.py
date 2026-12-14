@@ -24,9 +24,10 @@ tree = discord.app_commands.CommandTree(client)
 json_file_path : str = "src/settings.json"
 bot_settings : dict # TODO: replace with a default dictionary if for some reason settings.json goes missing
 # settings.json string key helpers
+scanning_enabled = "scanning_enabled"
 report_channel_enabled = "report_channel_enabled"
 report_channel_id = "report_channel_id"
-where_vgdo_meeting = "where_vgdo_meeting"
+meeting_info_text = "meeting_info_text"
 join_day_requirement = "join_day_requirement"
 
 # Helper Functions
@@ -76,7 +77,8 @@ async def on_ready():
 async def on_message(message):
     if message.author == client.user: return # Dou should not scan its own messages
     if private_channel_check(message): return # Dou doesn't check private channels (for now)
-    #if member_server_age(message.author): return # if author has been around for more than a day, skip
+    if message.author.administrator == True: return # Dou doesn't scan messages from admins
+    if member_server_age(message.author) and bot_settings[join_day_requirement] != 0: return # if author has been around for more than a day, skip
     
     print(f"Author: {message.author}")
     flagged, score = scan_text(message.content)
@@ -103,24 +105,48 @@ async def say_hi(interaction):
     await interaction.response.send_message("Hello!", ephemeral=True)
 
 @tree.command(
-    name="where_meeting",
-    description="Find the location of VGDO meetings",
+    name="meeting_info",
+    description="Get information for VGDO meetings",
     guild=discord.Object(id=GUILD)
 )
-async def where_meeting(interaction):
-    await interaction.response.send_message(bot_settings[where_vgdo_meeting], ephemeral=True)
+async def meeting_info(interaction):
+    await interaction.response.send_message(bot_settings[meeting_info_text], ephemeral=True)
 
 # Admin Commands
 
 @tree.command(
-    name="admin_check", 
-    description="A command only admins can see and use",
+    name="view_bot_settings", 
+    description="View the bot's settings.",
     guild=discord.Object(id=GUILD)
 )
 @discord.app_commands.default_permissions(administrator=True)
 @discord.app_commands.checks.has_permissions(administrator=True)
-async def admin_only(interaction: discord.Interaction):
-    await interaction.response.send_message("Welcome, Admin!", ephemeral=True)
+async def view_bot_settings(interaction: discord.Interaction):
+    await interaction.response.send_message(f"Settings:\n{bot_settings}", ephemeral=True)
+
+@tree.command(
+    name="enable_scanning", 
+    description="Enables message scanning in channels Dou has access to.",
+    guild=discord.Object(id=GUILD)
+)
+@discord.app_commands.default_permissions(administrator=True)
+@discord.app_commands.checks.has_permissions(administrator=True)
+async def enable_scanning(interaction: discord.Interaction):
+    bot_settings[scanning_enabled] = True
+    save_data()
+    await interaction.response.send_message("Message scanning is now enabled.", ephemeral=True)
+
+@tree.command(
+    name="disable_scanning", 
+    description="Enables message scanning in channels Dou has access to.",
+    guild=discord.Object(id=GUILD)
+)
+@discord.app_commands.default_permissions(administrator=True)
+@discord.app_commands.checks.has_permissions(administrator=True)
+async def disable_scanning(interaction: discord.Interaction):
+    bot_settings[scanning_enabled] = False
+    save_data()
+    await interaction.response.send_message("Message scanning is now disabled.", ephemeral=True)
 
 @tree.command(
     name="disable_reports", 
@@ -152,23 +178,23 @@ async def report_here(interaction: discord.Interaction):
     await interaction.response.send_message(f"Dou will now report flagged messages in {interaction.channel}", ephemeral=False)
 
 @tree.command(
-    name="change_vgdo_meeting_location", 
-    description="Change Dou's text when someone calls '/where_meeting'",
+    name="change_vgdo_meeting_info", 
+    description="Change Dou's text when someone calls '/meeting_info'",
     guild=discord.Object(id=GUILD)
 )
 @discord.app_commands.default_permissions(administrator=True)
 @discord.app_commands.checks.has_permissions(administrator=True)
-async def change_location(interaction: discord.Interaction, new_text : str):
+async def change_info(interaction: discord.Interaction, new_text : str):
     if new_text == "":
         await interaction.response.send_message("new_text is empty!", ephemeral=True)
         return
-    bot_settings[where_vgdo_meeting] = new_text
+    bot_settings[meeting_info_text] = new_text
     save_data()
-    await interaction.response.send_message("Location from /where_meeting has now changed.", ephemeral=True)
+    await interaction.response.send_message("Message from /meeting_info has now changed.", ephemeral=True)
 
 @tree.command(
     name="change_day_requirement", 
-    description="Change the number of days of membership in the server required to not have messages flagged.",
+    description="Change the membership days required to not scan messages. Set new_day to 0 to ignore join date.",
     guild=discord.Object(id=GUILD)
 )
 @discord.app_commands.default_permissions(administrator=True)
@@ -180,7 +206,10 @@ async def change_day_requirement(interaction: discord.Interaction, new_day : int
         return
     bot_settings[join_day_requirement] = new_day
     save_data()
-    await interaction.response.send_message(f"Messages from users that have been in the server for less than {new_day} day{"s" if new_day != 1 else ""} will be scanned.", ephemeral=True)
+    if day != 0:
+        await interaction.response.send_message(f"Messages from users that have been in the server for less than {new_day} day{"s" if new_day != 1 else ""} will be scanned.", ephemeral=True)
+    else:
+        await interaction.response.send_message("All messages can be scanned regardless of join date.")
 
 if __name__ == "__main__": 
     with open(json_file_path, "r", encoding="utf-8") as file:
