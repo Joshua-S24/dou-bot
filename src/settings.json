@@ -1,5 +1,6 @@
 {
     "report_channel_enabled": false,
     "report_channel_id": 0,
-    "where_vgdo_meeting": "somewhere"
+    "where_vgdo_meeting": "somewhere",
+    "join_day_requirement": 1
 }

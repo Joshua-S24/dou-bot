@@ -20,8 +20,16 @@ intents.guilds = True
 client = discord.Client(intents=intents)
 tree = discord.app_commands.CommandTree(client)
 
+# settings.json
 json_file_path : str = "src/settings.json"
 bot_settings : dict # TODO: replace with a default dictionary if for some reason settings.json goes missing
+# settings.json string key helpers
+report_channel_enabled = "report_channel_enabled"
+report_channel_id = "report_channel_id"
+where_vgdo_meeting = "where_vgdo_meeting"
+join_day_requirement = "join_day_requirement"
+
+# Helper Functions
 
 def save_data():
     """Saves data from bot_settings to settings.json. Always call this when modifying bot_settings."""
@@ -49,6 +57,8 @@ def private_channel_check(message : discord.message) -> bool:
 
     return True if not permissions.view_channel else False
 
+# Client Functions
+
 @client.event
 async def on_ready():
     #print([g.id for g in client.guilds])
@@ -66,7 +76,7 @@ async def on_ready():
 async def on_message(message):
     if message.author == client.user: return # Dou should not scan its own messages
     if private_channel_check(message): return # Dou doesn't check private channels (for now)
-    if member_server_age(message.author): return # if author has been around for more than a day, skip
+    #if member_server_age(message.author): return # if author has been around for more than a day, skip
     
     print(f"Author: {message.author}")
     flagged, score = scan_text(message.content)
@@ -74,9 +84,15 @@ async def on_message(message):
 
     if flagged:
         await message.delete()
+        if bot_settings[report_channel_enabled]:
+            channel = client.get_channel(bot_settings[report_channel_id]) #cache
+            if channel is None: channel = await client.fetch_channel(bot_settings[report_channel_id]) #api
+            await channel.send(f"## Flagged Message Report\n**Author:** {message.author.mention}\n**Content:** {message.content}")
 
     if "hi dou" in message.content.lower():
         await message.channel.send(f"Hello {message.author.mention}!")
+
+# Public Commands
 
 @tree.command(
     name="say_hi",
@@ -92,7 +108,9 @@ async def say_hi(interaction):
     guild=discord.Object(id=GUILD)
 )
 async def where_meeting(interaction):
-    await interaction.response.send_message(bot_settings["where_vgdo_meeting"], ephemeral=True)
+    await interaction.response.send_message(bot_settings[where_vgdo_meeting], ephemeral=True)
+
+# Admin Commands
 
 @tree.command(
     name="admin_check", 
@@ -112,13 +130,26 @@ async def admin_only(interaction: discord.Interaction):
 @discord.app_commands.default_permissions(administrator=True)
 @discord.app_commands.checks.has_permissions(administrator=True)
 async def disable_reports(interaction: discord.Interaction):
-    if bot_settings["report_channel_enabled"]:
-        bot_settings["report_channel_enabled"] = False
+    if bot_settings[report_channel_enabled]:
+        bot_settings[report_channel_enabled] = False
         save_data()
         message = "Dou will no longer report flagged messages."
     else:
         message = "Reporting flagged messages is already disabled."
     await interaction.response.send_message(message, ephemeral=False)
+
+@tree.command(
+    name="report_here", 
+    description="Enable reports from Dou and send them in this channel.",
+    guild=discord.Object(id=GUILD)
+)
+@discord.app_commands.default_permissions(administrator=True)
+@discord.app_commands.checks.has_permissions(administrator=True)
+async def report_here(interaction: discord.Interaction):
+    bot_settings[report_channel_enabled] = True
+    bot_settings[report_channel_id] = interaction.channel_id
+    save_data()
+    await interaction.response.send_message(f"Dou will now report flagged messages in {interaction.channel}", ephemeral=False)
 
 @tree.command(
     name="change_vgdo_meeting_location", 
@@ -131,9 +162,25 @@ async def change_location(interaction: discord.Interaction, new_text : str):
     if new_text == "":
         await interaction.response.send_message("new_text is empty!", ephemeral=True)
         return
-    bot_settings["where_vgdo_meeting"] = new_text
+    bot_settings[where_vgdo_meeting] = new_text
     save_data()
     await interaction.response.send_message("Location from /where_meeting has now changed.", ephemeral=True)
+
+@tree.command(
+    name="change_day_requirement", 
+    description="Change the number of days of membership in the server required to not have messages flagged.",
+    guild=discord.Object(id=GUILD)
+)
+@discord.app_commands.default_permissions(administrator=True)
+@discord.app_commands.checks.has_permissions(administrator=True)
+async def change_day_requirement(interaction: discord.Interaction, new_day : int):
+    if new_day < 0:
+        #TODO: add custom error types
+        await interaction.response.send_message("new_day is below 0!", ephemeral=True)
+        return
+    bot_settings[join_day_requirement] = new_day
+    save_data()
+    await interaction.response.send_message(f"Messages from users that have been in the server for less than {new_day} day{"s" if new_day != 1 else ""} will be scanned.", ephemeral=True)
 
 if __name__ == "__main__": 
     with open(json_file_path, "r", encoding="utf-8") as file:
