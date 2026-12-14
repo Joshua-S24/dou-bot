@@ -4,7 +4,7 @@ This is a Discord bot for the VGDO UTA public server.
 
 ## Features
 
-One of Dou's main features is to scan messages from new users. If a user's message is suspected to be spam, then it is deleted. If reports are enabled, information about the deleted message can be sent in a chosen channel.
+One of Dou's main features is to scan messages from new users. If a user's message is suspected to be spam, then it is deleted. If reports are enabled, information about the deleted message can be sent in a chosen channel. Server admins will not have their messages scanned. Additionally, messages from members who have been in the server for long enough will not be scanned. The number of days needed for this can be configured with `/change_day_requirement`.
 
 Dou also has public commands for users and private commands for admins.
 
@@ -39,3 +39,7 @@ Enables reports from Dou and sends them to the channel where this command is cal
 #### `/disable_reports`
 
 Disables reports from Dou.
+
+#### `/change_day_requirement`
+
+Change the number of membership days needed for a user to not have their messages scanned. If the parameter `new_day` is set to 0, then messages will be scanned regardless of the author's join date.
