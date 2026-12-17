@@ -3,7 +3,7 @@ import discord
 import logging
 import json
 from dotenv import load_dotenv
-from scan import scan_text
+from scan import *
 from datetime import datetime, timedelta, timezone
 
 load_dotenv()
@@ -38,13 +38,12 @@ def save_data():
         json.dump(bot_settings, file, indent=4)
 
 def member_server_age(member : discord.member) -> bool:
-    DAY_THRESHOLD : int = 1
     if member.joined_at is None:
         return False
 
     # member.joined_at is timezone-aware (UTC), so compare with datetime.now(timezone.utc)
     time_in_server = datetime.now(timezone.utc) - member.joined_at
-    return time_in_server >= timedelta(days=DAY_THRESHOLD)
+    return time_in_server >= timedelta(days=bot_settings[join_day_requirement])
 
 def member_prev_message_count(member : discord.member) -> bool:
     # unusable right now, somewhat unnecessary when checking member age
@@ -77,7 +76,7 @@ async def on_ready():
 async def on_message(message):
     if message.author == client.user: return # Dou should not scan its own messages
     if private_channel_check(message): return # Dou doesn't check private channels (for now)
-    if message.author.administrator == True: return # Dou doesn't scan messages from admins
+    if message.author.guild_permissions.administrator == True: return # Dou doesn't scan messages from admins
     if member_server_age(message.author) and bot_settings[join_day_requirement] != 0: return # if author has been around for more than a day, skip
     
     print(f"Author: {message.author}")
@@ -102,7 +101,7 @@ async def on_message(message):
     guild=discord.Object(id=GUILD)
 )
 async def say_hi(interaction):
-    await interaction.response.send_message("Hello!", ephemeral=True)
+    await interaction.response.send_message("Hello!", ephemeral=False)
 
 @tree.command(
     name="meeting_info",
@@ -123,6 +122,17 @@ async def meeting_info(interaction):
 @discord.app_commands.checks.has_permissions(administrator=True)
 async def view_bot_settings(interaction: discord.Interaction):
     await interaction.response.send_message(f"Settings:\n{bot_settings}", ephemeral=True)
+
+@tree.command(
+    name="view_flagged_words", 
+    description="View the bot's flagged words.",
+    guild=discord.Object(id=GUILD)
+)
+@discord.app_commands.default_permissions(administrator=True)
+@discord.app_commands.checks.has_permissions(administrator=True)
+async def view_flagged_words(interaction: discord.Interaction):
+    refresh_index()
+    await interaction.response.send_message(f"Flagged words:\n{index}", ephemeral=True)
 
 @tree.command(
     name="enable_scanning", 
@@ -209,7 +219,7 @@ async def change_day_requirement(interaction: discord.Interaction, new_day : int
     if day != 0:
         await interaction.response.send_message(f"Messages from users that have been in the server for less than {new_day} day{"s" if new_day != 1 else ""} will be scanned.", ephemeral=True)
     else:
-        await interaction.response.send_message("All messages can be scanned regardless of join date.")
+        await interaction.response.send_message("All messages can be scanned regardless of join date.", ephemeral=True)
 
 if __name__ == "__main__": 
     with open(json_file_path, "r", encoding="utf-8") as file:

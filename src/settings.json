@@ -1,7 +1,7 @@
 {
     "scanning_enabled": true,
-    "report_channel_enabled": false,
-    "report_channel_id": 0,
-    "where_vgdo_meeting": "somewhere",
-    "join_day_requirement": 1
+    "report_channel_enabled": true,
+    "report_channel_id": 1583214110844256277,
+    "meeting_info_text": "Stay tuned for more updates!",
+    "join_day_requirement": 150
 }
