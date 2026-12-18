@@ -29,6 +29,7 @@ report_channel_enabled = "report_channel_enabled"
 report_channel_id = "report_channel_id"
 meeting_info_text = "meeting_info_text"
 join_day_requirement = "join_day_requirement"
+scan_score_threshold = "scan_score_threshold"
 
 # Helper Functions
 
@@ -80,7 +81,7 @@ async def on_message(message):
     if member_server_age(message.author) and bot_settings[join_day_requirement] != 0: return # if author has been around for more than a day, skip
     
     print(f"Author: {message.author}")
-    flagged, score = scan_text(message.content)
+    flagged, score = scan_text(message.content, bot_settings[scan_score_threshold])
     print(f"Flagged? {flagged}")
 
     if flagged:
@@ -88,7 +89,7 @@ async def on_message(message):
         if bot_settings[report_channel_enabled]:
             channel = client.get_channel(bot_settings[report_channel_id]) #cache
             if channel is None: channel = await client.fetch_channel(bot_settings[report_channel_id]) #api
-            await channel.send(f"## Flagged Message Report\n**Author:** {message.author.mention}\n**Content:** {message.content}")
+            await channel.send(f"## Flagged Message Report\n**Author:** {message.author.mention}\n**Content:** {message.content}\n**Score:** {score}")
 
     if "hi dou" in message.content.lower():
         await message.channel.send(f"Hello {message.author.mention}!")
@@ -186,6 +187,42 @@ async def report_here(interaction: discord.Interaction):
     bot_settings[report_channel_id] = interaction.channel_id
     save_data()
     await interaction.response.send_message(f"Dou will now report flagged messages in {interaction.channel}", ephemeral=False)
+
+@tree.command(
+    name="adjust_score_threshold", 
+    description="Adjust the minimum score needed to flag & delete a message.",
+    guild=discord.Object(id=GUILD)
+)
+@discord.app_commands.default_permissions(administrator=True)
+@discord.app_commands.checks.has_permissions(administrator=True)
+async def test_scan(interaction: discord.Interaction, new_score : int):
+    if new_score <= 0:
+        await interaction.send_message("new_score must be above 0.", ephemeral=True)
+    bot_settings[scan_score_threshold] = new_score
+    await interaction.response.send_message(f"**Input:** {input_text}\n**Score:** {score}\n**Flagged:** {flagged}", ephemeral=True)
+
+@tree.command(
+    name="test_scan", 
+    description="Test Dou's scanning with a test string input.",
+    guild=discord.Object(id=GUILD)
+)
+@discord.app_commands.default_permissions(administrator=True)
+@discord.app_commands.checks.has_permissions(administrator=True)
+async def test_scan(interaction: discord.Interaction, input_text : str):
+    flagged, score = scan_text(input_text, bot_settings[scan_score_threshold])
+    await interaction.response.send_message(f"**Input:** {input_text}\n**Score:** {score}\n**Flagged:** {flagged}", ephemeral=True)
+
+@tree.command(
+    name="add_keyword", 
+    description="Add a flagged word to the scan algorithm.",
+    guild=discord.Object(id=GUILD)
+)
+@discord.app_commands.default_permissions(administrator=True)
+@discord.app_commands.checks.has_permissions(administrator=True)
+async def add_keyword(interaction: discord.Interaction, new_word : str, weight : int):
+    # maybe allow negative weight
+    append_index(new_word, weight)
+    await interaction.response.send_message(f"Index updated.", ephemeral=True)
 
 @tree.command(
     name="change_vgdo_meeting_info", 

@@ -4,16 +4,22 @@ import re
 
 SCORE_THRESHOLD : int = 100
 index : dict = {}
+word_file : str = 'src/flag_words.csv'
 
 def refresh_index() -> None:
-    with open('src/flag_words.csv', newline='') as csvfile:
+    with open(word_file, newline='') as csvfile:
         reader = csv.DictReader(csvfile)
         for row in reader:
             #print(row['Words'], row['Weight'])
             index[row['Words']] = int(row['Weight'])
 
-def scan_text(text : str) -> tuple[bool, int]:
-    """Returns True if text contains too many flagged words. (Based on SCORE_THRESHOLD.)"""
+def append_index(new_word : str, input : int) -> None:
+    with open(word_file, 'a') as f:
+        writer = csv.writer(f)
+        writer.writerow([new_word, input])
+
+def scan_text(text : str, threshold : int = SCORE_THRESHOLD) -> tuple[bool, int]:
+    """Returns True if text contains too many flagged words."""
     print(f"Input:\n{text}")
     score : int = 0
     
@@ -29,11 +35,12 @@ def scan_text(text : str) -> tuple[bool, int]:
     #print(f"Index: {index}")
     print(f"Score: {score}")
     print(f"Found words: {found_words}")
-    if score < SCORE_THRESHOLD:
+    if score < threshold:
         return False, score
     else:
         return True, score
 
 if __name__ == "__main__":
     test = "dmme dmme @everyone \n hi"
-    scan_text(test)
+    scan_text(test, 200)
+    append_index("moo", 10)
