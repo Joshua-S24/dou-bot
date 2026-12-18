@@ -23,13 +23,14 @@ tree = discord.app_commands.CommandTree(client)
 # settings.json
 json_file_path : str = "src/settings.json"
 bot_settings : dict # TODO: replace with a default dictionary if for some reason settings.json goes missing
-# settings.json string key helpers
+# settings.json string key helpers (hopefully won't have to use these forever)
 scanning_enabled = "scanning_enabled"
 report_channel_enabled = "report_channel_enabled"
 report_channel_id = "report_channel_id"
 meeting_info_text = "meeting_info_text"
 join_day_requirement = "join_day_requirement"
 scan_score_threshold = "scan_score_threshold"
+verified_roles = "verified_roles"
 
 # Helper Functions
 
@@ -220,6 +221,33 @@ async def test_scan(interaction: discord.Interaction, input_text : str):
 @discord.app_commands.default_permissions(administrator=True)
 @discord.app_commands.checks.has_permissions(administrator=True)
 async def add_keyword(interaction: discord.Interaction, new_word : str, weight : int):
+    # maybe allow negative weight
+    append_index(new_word, weight)
+    await interaction.response.send_message(f"Index updated.", ephemeral=True)
+
+@tree.command(
+    name="remove_keyword", 
+    description="Remove a flagged word from the scan algorithm.",
+    guild=discord.Object(id=GUILD)
+)
+@discord.app_commands.default_permissions(administrator=True)
+@discord.app_commands.checks.has_permissions(administrator=True)
+async def remove_keyword(interaction: discord.Interaction, target_word : str):
+    # maybe allow negative weight
+    error = index_remove(target_word)
+    if error:
+        await interaction.response.send_message("Target word not found.", ephemeral=True)
+    else:
+        await interaction.response.send_message(f"Index updated.", ephemeral=True)
+
+@tree.command(
+    name="add_verified_role", 
+    description="(TBD) Add a role to the list of verified roles. Verified roles aren't scanned.",
+    guild=discord.Object(id=GUILD)
+)
+@discord.app_commands.default_permissions(administrator=True)
+@discord.app_commands.checks.has_permissions(administrator=True)
+async def add_verified_role(interaction: discord.Interaction, role_id : int):
     # maybe allow negative weight
     append_index(new_word, weight)
     await interaction.response.send_message(f"Index updated.", ephemeral=True)

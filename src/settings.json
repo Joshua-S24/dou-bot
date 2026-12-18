@@ -4,5 +4,6 @@
     "report_channel_id": 1583214110844256277,
     "meeting_info_text": "Stay tuned for more updates!",
     "join_day_requirement": 150,
-    "scan_score_threshold": 100
+    "scan_score_threshold": 100,
+    "verified_roles": []
 }
